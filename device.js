@@ -1,5 +1,5 @@
 /* =========================================================
-   KIDOSCOPE — Physical Device Simulation
+   ANTARAKALA — Physical Device Simulation
    Satu halaman LCD (sesuai referensi), 3 tombol (kiri/pilih/kanan).
    Device adalah "sumber kebenaran": saat merekam titik di device,
    perangkat memutar sampel suara paru ICBHI nyata yang sudah diproses
@@ -47,7 +47,7 @@
   }
 
   function sampleCatalog(){
-    return Array.isArray(window.KIDOSCOPE_LUNG_SAMPLES) ? window.KIDOSCOPE_LUNG_SAMPLES : [];
+    return Array.isArray(window.ANTARAKALA_LUNG_SAMPLES) ? window.ANTARAKALA_LUNG_SAMPLES : [];
   }
 
   function pickRecordingSample(){
@@ -151,7 +151,7 @@
 
     if(!D.phoneReady && D.state === "idle"){
       el.innerHTML = `
-        <div class="dlcd-header"><b>Kidoscope</b>${battWifi()}</div>
+        <div class="dlcd-header"><b>Antarakala</b>${battWifi()}</div>
         <div class="dlcd-gate">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
           <b>Menunggu Perangkat</b>
@@ -163,7 +163,7 @@
     if(D.state === "allDone"){
       if(D.maxState === "prompt"){
         el.innerHTML = `
-          <div class="dlcd-header"><b>Kidoscope</b>${battWifi()}</div>
+          <div class="dlcd-header"><b>Antarakala</b>${battWifi()}</div>
           <div class="dlcd-max-wrap">
             <div class="dlcd-max-icon">☝</div>
             <b>Tempelkan Jari</b>
@@ -176,7 +176,7 @@
         const maxProgress = Math.min(1, D.maxElapsed / MAX_REAL_MS);
         const maxRemaining = Math.max(0, Math.ceil(MAX_SECONDS * (1 - maxProgress)));
         el.innerHTML = `
-          <div class="dlcd-header"><b>Kidoscope</b>${battWifi()}</div>
+          <div class="dlcd-header"><b>Antarakala</b>${battWifi()}</div>
           <div class="dlcd-max-wrap">
             <div class="dlcd-max-pulse">♥</div>
             <b>MENGUKUR...</b>
@@ -190,7 +190,7 @@
       }
       if(D.maxState === "done"){
         el.innerHTML = `
-          <div class="dlcd-header"><b>Kidoscope</b>${battWifi()}</div>
+          <div class="dlcd-header"><b>Antarakala</b>${battWifi()}</div>
           <div class="dlcd-max-result">
             <div><span>SpO₂</span><b>${D.spo2}%</b></div>
             <div><span>HR</span><b>${D.hr} bpm</b></div>
@@ -417,7 +417,7 @@
   function autoSwitchViewForCursor(){
     // dipanggil HANYA saat titik aktif benar2 berganti (bukan tiap render),
     // supaya tidak "menarik balik" toggle manual milik pengguna
-    if(window.__setKidoscopeView) window.__setKidoscopeView(D.cursor >= 4);
+    if(window.__setAntarakalaView) window.__setAntarakalaView(D.cursor >= 4);
   }
 
   function pointElsList(){
@@ -601,7 +601,7 @@
   }));
 
   /* ---------- public snapshot for app.js ---------- */
-  window.KidoscopeDevice = {
+  window.AntarakalaDevice = {
     getSnapshot(){
       return {
         state: D.state,

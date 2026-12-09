@@ -1,5 +1,5 @@
 /* =========================================================
-   KIDOSCOPE — Demo App Logic
+   ANTARAKALA — Demo App Logic
    Model B (LightGBM) menjalankan model hasil training secara nyata
    di browser. Output akustik memakai sampel ICBHI nyata yang telah
    diinferensikan dengan rekonstruksi checkpoint CNN; RR dihitung dari
@@ -295,7 +295,7 @@
     if(!note) return;
     const invalid = !Number.isFinite(totalMonths) || totalMonths < 0 || totalMonths > 59;
     note.hidden = !invalid;
-    note.textContent = "Kidoscope ditujukan untuk anak usia 0–59 bulan (maksimal 4 tahun 11 bulan).";
+    note.textContent = "Antarakala ditujukan untuk anak usia 0–59 bulan (maksimal 4 tahun 11 bulan).";
   }
 
   function validatePatientForm(){
@@ -439,7 +439,7 @@
 
   function syncAuscultationScreen(){
     state.points = new Array(6).fill(null);
-    const snap = window.KidoscopeDevice ? window.KidoscopeDevice.getSnapshot() : null;
+    const snap = window.AntarakalaDevice ? window.AntarakalaDevice.getSnapshot() : null;
     if(snap){
       snap.results.forEach((r,i)=>{ if(r) state.points[i] = { id:i+1, name:snap.pointNames[i], ...r }; });
       if(snap.state === "recording"){
@@ -633,10 +633,10 @@
     };
 
     let mlPred = null;
-    if(!window.KIDOSCOPE_LGBM || typeof window.KIDOSCOPE_LGBM.predict !== "function" || typeof window.KIDOSCOPE_LGBM.explain !== "function") {
+    if(!window.ANTARAKALA_LGBM || typeof window.ANTARAKALA_LGBM.predict !== "function" || typeof window.ANTARAKALA_LGBM.explain !== "function") {
       throw new Error("Model LightGBM/TreeSHAP tidak termuat");
     }
-    mlPred = window.KIDOSCOPE_LGBM.predict(modelFeatures);
+    mlPred = window.ANTARAKALA_LGBM.predict(modelFeatures);
 
     const tierMap = { rendah:"low", sedang:"mid", tinggi:"high" };
     let tier = override ? "high" : tierMap[mlPred.className];
@@ -650,7 +650,7 @@
     // memaksa risiko tinggi, TreeSHAP tetap menjelaskan output kelas "tinggi" LightGBM;
     // pemicu override disimpan terpisah agar tidak disalahartikan sebagai nilai SHAP.
     const explainClassIndex = tier === "high" ? 2 : tier === "mid" ? 1 : 0;
-    const shap = window.KIDOSCOPE_LGBM.explain(modelFeatures, explainClassIndex);
+    const shap = window.ANTARAKALA_LGBM.explain(modelFeatures, explainClassIndex);
 
     const fgText = v.grunt === "ada" ? "Ada" : "Tidak";
     const featureLabels = {
@@ -883,8 +883,8 @@
     state.result = null;
     state.dataConsent = null;
     resetPatientForm();
-    if(window.KidoscopeDevice && typeof window.KidoscopeDevice.resetExam === "function"){
-      window.KidoscopeDevice.resetExam();
+    if(window.AntarakalaDevice && typeof window.AntarakalaDevice.resetExam === "function"){
+      window.AntarakalaDevice.resetExam();
     }
     setTimeout(()=> goTo("beranda"), 300);
   }
@@ -1019,10 +1019,10 @@
       const result = s.points && s.points[i];
       return `<tr><td>${pt.id}. ${htmlEscape(pt.name)}</td><td>${result ? htmlEscape(RESULT_TAG_LABEL[result.result] || result.result) : "—"}</td></tr>`;
     }).join("");
-    const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan Kidoscope - ${htmlEscape(h.name||"Pasien")}</title><style>
+    const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan Antarakala - ${htmlEscape(h.name||"Pasien")}</title><style>
       body{font-family:Arial,sans-serif;max-width:760px;margin:32px auto;padding:0 22px;color:#151A18;line-height:1.45}h1{color:#008C9E;margin-bottom:4px}h2{font-size:17px;color:#00626E;margin:24px 0 8px}p.meta{color:#6B746F;margin-top:0}table{width:100%;border-collapse:collapse;margin:8px 0 18px}td,th{border-bottom:1px solid #e5e9e6;padding:8px 6px;text-align:left;font-size:13px}td:first-child{width:52%;color:#3A423F}.risk{font-weight:700;font-size:18px;margin:8px 0 14px}.note{font-size:11px;color:#9AA39D;margin-top:28px}@media print{body{margin:0;max-width:none}.note{page-break-inside:avoid}}
     </style></head><body>
-      <h1>Laporan Pemeriksaan Kidoscope</h1><p class="meta">Diperiksa: ${htmlEscape(h.when||"—")}</p>
+      <h1>Laporan Pemeriksaan Antarakala</h1><p class="meta">Diperiksa: ${htmlEscape(h.when||"—")}</p>
       <div class="risk">${htmlEscape(riskLabelFor(h))}</div>
       <h2>Identitas Pasien</h2><table>
         <tr><td>Nama</td><td>${htmlEscape(h.name||"—")}</td></tr>
@@ -1038,13 +1038,13 @@
       </table>
       <h2>Tanda Bahaya</h2><table>${dangerRows}</table>
       <h2>Hasil Auskultasi 6 Titik</h2><table>${pointRows}</table>
-      <p class="note">Laporan ini berasal dari purwarupa Kidoscope dan merupakan alat bantu skrining, bukan diagnosis medis. File dapat dibuka di browser lalu dicetak atau disimpan sebagai PDF.</p>
+      <p class="note">Laporan ini berasal dari purwarupa Antarakala dan merupakan alat bantu skrining, bukan diagnosis medis. File dapat dibuka di browser lalu dicetak atau disimpan sebagai PDF.</p>
     </body></html>`;
     const blob = new Blob([html], {type:"text/html;charset=utf-8"});
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `Laporan_Kidoscope_${String(h.name||"pasien").replace(/[^a-z0-9_-]+/gi,"_")}.html`;
+    a.download = `Laporan_Antarakala_${String(h.name||"pasien").replace(/[^a-z0-9_-]+/gi,"_")}.html`;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     URL.revokeObjectURL(url);
   }
@@ -1082,7 +1082,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `Riwayat_Kidoscope_${new Date().toISOString().slice(0,10)}.csv`;
+    a.download = `Riwayat_Antarakala_${new Date().toISOString().slice(0,10)}.csv`;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     URL.revokeObjectURL(url);
     showToast("Riwayat berhasil diexport ke CSV");
@@ -1096,7 +1096,7 @@
     const info = RESULT_TEXT[r.riskType] || RESULT_TEXT.low;
     const actions = `<ol>${info.actions.map(x=>`<li>${x}</li>`).join("")}</ol>`;
     const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
-    <title>Laporan Skrining Kidoscope, ${p.name||"Pasien"}</title>
+    <title>Laporan Skrining Antarakala, ${p.name||"Pasien"}</title>
     <style>
       body{font-family:Arial,sans-serif; max-width:680px; margin:40px auto; color:#151A18; line-height:1.45;}
       h1{color:#00A3AE; font-size:22px; margin-bottom:2px;}
@@ -1106,7 +1106,7 @@
       h3{font-size:14px; color:#00A3AE; margin:18px 0 8px;} .factor{display:flex; justify-content:space-between; font-size:13px; padding:5px 0; border-bottom:1px dashed #eee;}
       footer{margin-top:26px; font-size:11px; color:#9AA39D; line-height:1.6;}
     </style></head><body>
-      <h1>Laporan Hasil Skrining, Kidoscope</h1>
+      <h1>Laporan Hasil Skrining, Antarakala</h1>
       <div class="tag">${info.label}</div>
       <p class="lead">${info.lead}</p>
       <h3>Tindakan yang disarankan</h3>${actions}
@@ -1123,13 +1123,13 @@
       </table>
       <h3>Faktor Kontribusi Utama</h3>
       ${r.factors.map(f=>`<div class="factor"><span>${f.label}</span><span>${f.shapValue>=0?"+":"−"}${Math.abs(f.shapValue).toFixed(3)}</span></div>`).join("")}
-      <footer>Dokumen ini dihasilkan oleh purwarupa Kidoscope untuk demonstrasi sistem skrining. Hasil ini merupakan alat bantu skrining dan bukan diagnosis medis. Dibuat: ${new Date().toLocaleString("id-ID")}</footer>
+      <footer>Dokumen ini dihasilkan oleh purwarupa Antarakala untuk demonstrasi sistem skrining. Hasil ini merupakan alat bantu skrining dan bukan diagnosis medis. Dibuat: ${new Date().toLocaleString("id-ID")}</footer>
     </body></html>`;
     const blob = new Blob([html], {type:"text/html"});
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `Laporan_Kidoscope_${(p.name||"pasien").replace(/\s+/g,"_")}.html`;
+    a.download = `Laporan_Antarakala_${(p.name||"pasien").replace(/\s+/g,"_")}.html`;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     URL.revokeObjectURL(url);
     showToast("Laporan berhasil diunduh");
