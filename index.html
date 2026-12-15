@@ -32,11 +32,10 @@
 
           <div class="status-bar">
             <span id="clock">09:41</span>
-            <svg width="28" height="14" viewBox="0 0 28 14" fill="currentColor" role="img" aria-label="Baterai simulasi">
-              <rect x="1" y="1" width="23" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
-              <rect x="3" y="3" width="17" height="8" rx="1.5"/>
-              <rect x="25.5" y="4.5" width="2" height="5" rx="1"/>
-            </svg>
+            <div class="dlcd-status" role="img" aria-label="Baterai dan koneksi perangkat (simulasi)">
+              <div class="dlcd-batt"><i></i><i></i><i></i><span class="cap"></span></div>
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#3DC4C0" stroke-width="2.6" stroke-linecap="round"><path d="M9 17H7a5 5 0 010-10h2"/><path d="M15 7h2a5 5 0 010 10h-2"/><path d="M8 12h8"/></svg>
+            </div>
           </div>
 
           <div class="app-scroll" id="appScroll">
@@ -356,13 +355,17 @@
                   <p id="resultAction">Rujuk segera ke RS/IGD, berikan oksigen, siapkan IV & cairan resusitasi.</p>
                 </div>
 
-                <div class="card ausc-result-card">
-                  <h4 class="card-title" id="parameterTitle">Parameter Pemeriksaan</h4>
-                  <div id="resultParameters" aria-live="polite"></div>
-                  <details id="pointResults">
-                    <summary>Hasil Auskultasi 6 Titik</summary>
-                    <div id="pointResultList" class="point-list point-list-compact"></div>
-                  </details>
+                <div class="card ausc-result-card" style="margin-bottom:10px; padding:12px;">
+                  <div class="card-title" style="margin-bottom:6px;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>
+                    Hasil Auskultasi 6 Titik
+                  </div>
+                  <div id="pointResultList" class="point-list point-list-compact"></div>
+                  <div class="result-vitals-row result-vitals-row-bottom" aria-live="polite">
+                    <div class="result-vital"><span>SpO₂</span><b id="spo2ResultValue">—</b><small>%</small></div>
+                    <div class="result-vital"><span>HR</span><b id="hrResultValue">—</b><small>bpm</small></div>
+                    <div class="result-vital"><span>RR</span><b id="rrResultValue">—</b><small>x/menit</small></div>
+                  </div>
                 </div>
                 <div id="resultActionsWrap"></div>
               </div>

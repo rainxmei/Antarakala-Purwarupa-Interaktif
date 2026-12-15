@@ -90,6 +90,12 @@ a{color:inherit;}
   background:var(--bg-app); position:relative; z-index:4;
 }
 
+.status-bar .dlcd-status{
+  flex:none;
+  transform:scale(1.8);
+  transform-origin:right center;
+}
+
 .app-scroll{flex:1 1 auto; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; scrollbar-width:none;}
 .app-scroll::-webkit-scrollbar{display:none;}/* =========================================================
    App chrome — header, bottom nav
@@ -139,7 +145,7 @@ a{color:inherit;}
   border-radius:999px; padding:9px 6px 9px 10px; color:var(--ink-700);
   font:600 14.5px var(--font-body); cursor:pointer;
 }
-.chip:focus-visible,.searchbar:focus-within,#pointResults summary:focus-visible{
+.chip:focus-visible,.searchbar:focus-within{
   outline:2px solid var(--green-700); outline-offset:2px;
 }
 .chip:has(option:checked:not([value="all"])){
@@ -466,7 +472,7 @@ a{color:inherit;}
 .history-item{position:relative; padding-bottom:39px; min-height:104px;}
 .history-item .content{min-width:0; padding-right:0;}
 .history-item h4{overflow-wrap:anywhere; line-height:1.2;}
-.history-item .content p{white-space:normal; font-size:13.4px; letter-spacing:-.01em; padding-right:0;}
+.history-item .content p{white-space:nowrap; font-size:13.4px; letter-spacing:-.01em; padding-right:0;}
 .history-time{position:absolute; right:12px; bottom:12px; margin:0; font-size:12.5px;}
 .history-item .pill{margin-top:7px;}
 
@@ -507,9 +513,9 @@ a{color:inherit;}
   min-width:0;
   width:100%;
 }
-.home-history-item .home-risk-line{
-  white-space:normal;
-  font-size:14.6px;
+.home-history-item .content .home-risk-line{
+  white-space:nowrap;
+  font-size:13.4px;
   letter-spacing:-.018em;
   line-height:1.3;
   padding-right:0;
@@ -609,7 +615,6 @@ a{color:inherit;}
 .history-top-actions{margin:-2px 0 14px;}
 .btn-export-csv{width:auto; padding:9px 14px; font-size:16px; display:inline-flex;}
 #riwayatList .history-page-item{cursor:pointer;}
-#riwayatList .history-page-item .home-risk-line{font-size:15px;}
 #riwayatList .history-page-item .history-time{font-size:12.5px; color:var(--ink-300); line-height:1.2;}
 #riwayatList .history-page-item .pill{font-size:16px;}
 .detail-grid{display:grid; gap:12px;}
@@ -655,29 +660,24 @@ a{color:inherit;}
 .result-banner.mid .result-action{color:#7A5300;}
 .result-banner.low .result-action{color:#00626E;}
 
-.ausc-result-card{margin-bottom:10px;}
-#resultParameters{display:grid;gap:8px;}
-.parameter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}
-.parameter-grid.secondary{grid-template-columns:repeat(2,minmax(0,1fr));}
-.parameter-grid.secondary .result-vital{justify-content:center;}
-.parameter-grid.secondary b{font-size:16px;}
-.parameter-grid.secondary small{font-size:12px;}
-#pointResults{border-top:1px solid var(--border);margin-top:12px;padding-top:10px;}
-#pointResults summary{cursor:pointer;color:var(--green-900);font-size:15px;font-weight:600;}
-#pointResults[open] summary{margin-bottom:10px;}
+#factorBars .factor-top{gap:6px;align-items:baseline;}
+#factorBars .factor-top b{min-width:0;overflow-wrap:anywhere;}
+#factorBars .factor-reading{display:block;font-size:13px;margin-top:4px;color:var(--ink-500);}
 .danger-results .detail-list-row{align-items:center;padding:7px 0;}
 .danger-results b{white-space:nowrap;}
 .danger-results .present{color:var(--red-600);}
 .factor-note{font-size:13px;line-height:1.45;color:var(--ink-500);margin:12px 0;}
 #factorBars .detail-list-row{margin-bottom:12px;}
-#factorLegend[hidden],#factorNote[hidden]{display:none;}
+#factorLegend[hidden],.confidence-row[hidden]{display:none;}
+.result-vitals-row{display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin:4px 0 12px;}
+.result-vitals-row-bottom{margin:12px 0 2px;}
 .result-actions-list{margin:0; padding-left:20px; color:var(--ink-700); display:grid; gap:8px;}
 .result-actions-list li{font-size:14px; line-height:1.5;}
 
 .result-vital{background:var(--green-050); border:1px solid var(--green-100); border-radius:12px; padding:8px 5px; text-align:center; display:flex; flex-direction:column; align-items:center;}
-.result-vital span{font-size:13px; font-weight:700; color:var(--ink-500); letter-spacing:.04em;}
+.result-vital span{font-size:11px; font-weight:700; color:var(--ink-500); letter-spacing:.04em;}
 .result-vital b{font-family:var(--font-display); font-size:19px; color:var(--green-800); line-height:1.15; margin-top:2px;}
-.result-vital small{font-size:11.5px; color:var(--ink-500);}
+.result-vital small{font-size:9.5px; color:var(--ink-500);}
 
 .consent-card p{font-size:17px; line-height:1.55; color:var(--ink-700); margin:0 0 14px;}
 .consent-card .seg button{font-size:18px;}

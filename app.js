@@ -54,7 +54,7 @@
       ]
     },
     highDanger:{
-      label:"RISIKO TINGGI — TANDA BAHAYA (BUKAN PNEUMONIA)",
+      label:"RISIKO TINGGI — TANDA BAHAYA UMUM",
       lead:"Balita menunjukkan tanda bahaya yang memerlukan penanganan segera, tidak spesifik pneumonia. Segera rujuk untuk evaluasi lebih lanjut.",
       actions:[
         "Berikan dosis pertama antibiotik oral sebelum rujukan",
@@ -272,7 +272,7 @@
     const label = riskLabelFor(h);
     return getRiskType(h) === "highDanger"
       ? label.replace(" (BUKAN", "<br>(BUKAN")
-      : label.replace(" - ", "<br>");
+      : label;
   }
   function historyActionFor(h){
     const type = getRiskType(h);
@@ -719,52 +719,6 @@
   }
 
   /* ---------------- HASIL SKRINING ---------------- */
-  // Gunakan pembacaan asli. HR dan probabilitas CNN bukan nilai kontribusi TreeSHAP.
-  function resultParameters(){
-    const {result:r, vitals:v, danger, points, patient} = state;
-    if(r.riskType === "highDanger"){
-      const rows = DANGER_SIGNS.map(d=>({
-        label:d.title, value:DANGER_LABEL[danger[d.key]] || "—", present:danger[d.key] === "ada"
-      }));
-      const measured = Number.isFinite(v.spo2);
-      rows.push({label:"SpO₂ < 90%", present:measured && v.spo2 < 90,
-        value:measured ? `${v.spo2 < 90 ? "Ya" : "Tidak"} (${v.spo2}%)` : "—"});
-      return rows;
-    }
-
-    const rows = [
-      {label:"RR", value:r.rrSourceCount ? r.rrValue : "—", unit:"x/menit", feature:"rr"},
-      {label:"HR", value:Number.isFinite(v.hr) ? Math.round(v.hr) : "—", unit:"bpm"},
-      {label:"SpO₂", value:v.spo2 ?? "—", unit:"%", feature:"spo2"}
-    ];
-    if(r.riskType !== "low"){
-      const peak = points.reduce((best,pt,i)=>{
-        const prob = pt?.probabilities?.crackle;
-        return Number.isFinite(prob) && (!best || prob > best.prob) ? {prob, point:i+1} : best;
-      },null);
-      rows.push(
-        {label:"P-crackle", value:peak ? peak.prob.toFixed(1).replace(".",",")+"%" : "—",
-          unit:peak ? `Maks. titik ${peak.point}` : ""},
-        {label:"Grunting", value:DANGER_LABEL[v.grunt] || "—", feature:"flaring_grunting"}
-      );
-    }
-    rows.push(
-      {label:"Suhu", value:Number.isFinite(v.temp) ? v.temp.toFixed(1).replace(".",",")+" °C" : "—", feature:"suhu"},
-      {label:"Usia", value:formatAgeDetail(patient.age), feature:"age_months"}
-    );
-    return rows;
-  }
-
-  function parameterRowHTML(row){
-    return `<div class="detail-list-row"><span>${htmlEscape(row.label)}</span>
-      <b class="${row.present ? "present" : ""}">${htmlEscape(row.value)}${row.unit ? " "+row.unit : ""}</b></div>`;
-  }
-  function parameterGridHTML(rows,extraClass=""){
-    return `<div class="parameter-grid ${extraClass}">${rows.map(row=>
-      `<div class="result-vital"><span>${row.label}</span><b>${row.value}</b>${row.unit ? `<small>${row.unit}</small>` : ""}</div>`
-    ).join("")}</div>`;
-  }
-
   function renderHasil(){
     const r = state.result;
     if(!r) return;
@@ -772,7 +726,7 @@
     banner.className = "result-banner " + r.tier;
     const info = RESULT_TEXT[r.riskType] || RESULT_TEXT.low;
     $("#resultTitle").textContent = info.label;
-    $("#resultAction").textContent = info.lead;
+    $("#resultAction").innerHTML = `<p>${info.lead}</p>`;
 
     const tagMap = { crackle:"tag-crackle", wheeze:"tag-wheeze", normal:"tag-normal" };
     const labelMap = { crackle:"Crackle", wheeze:"Wheeze", normal:"Normal" };
@@ -783,13 +737,12 @@
       return `<div class="point-row done"><div class="point-num">${p.id}</div><div class="point-name">${p.name}</div><span class="point-status pill-tag ${tagMap[pt.result]}">${labelMap[pt.result]}</span></div>`;
     }).join("");
 
-    const isDanger = r.riskType === "highDanger";
-    const rows = resultParameters();
-    $("#parameterTitle").textContent = isDanger ? "Tanda Bahaya" : "Parameter Pemeriksaan";
-    $("#resultParameters").innerHTML = isDanger
-      ? `<div class="danger-results">${rows.map(parameterRowHTML).join("")}</div>`
-      : parameterGridHTML(rows.slice(0,3)) + parameterGridHTML(rows.slice(3),"secondary");
-    $("#pointResults").open = false;
+    const rrEl = $("#rrResultValue");
+    const hrEl = $("#hrResultValue");
+    const spo2El = $("#spo2ResultValue");
+    if(rrEl) rrEl.textContent = `${r.rrValue}`;
+    if(hrEl) hrEl.textContent = state.vitals.hr !== null && Number.isFinite(Number(state.vitals.hr)) ? `${Math.round(Number(state.vitals.hr))}` : "—";
+    if(spo2El) spo2El.textContent = state.vitals.spo2 !== null && Number.isFinite(Number(state.vitals.spo2)) ? `${Math.round(Number(state.vitals.spo2))}` : "—";
 
     const actionsWrap = $("#resultActionsWrap");
     if(actionsWrap){
@@ -872,7 +825,73 @@
         ${showValue ? `<span class="shap-value ${f.positive?'pos':'neg'}" title="Nilai TreeSHAP pada raw score kelas hasil">${shapText}</span>` : ""}
       </div>
       <div class="factor-track"><div class="factor-fill ${f.positive?'fill-shap-pos':'fill-shap-neg'}" style="width:${barWidth}%"></div></div>
+      ${f.reading ? `<small class="factor-reading">${htmlEscape(f.reading)}</small>` : ""}
     </div>`;
+  }
+
+  // Gunakan pembacaan asli. HR dan probabilitas CNN bukan nilai kontribusi TreeSHAP.
+  function factorParameters(){
+    const {result:r, vitals:v, danger, points, patient} = state;
+    if(r.riskType === "highDanger"){
+      const rows = DANGER_SIGNS.map(d=>({
+        label:d.title, value:DANGER_LABEL[danger[d.key]] || "—", present:danger[d.key] === "ada"
+      }));
+      const measured = Number.isFinite(v.spo2);
+      rows.push({label:"SpO₂ < 90%", present:measured && v.spo2 < 90,
+        value:measured ? `${v.spo2 < 90 ? "Ya" : "Tidak"} (${v.spo2}%)` : "—"});
+      return rows;
+    }
+
+    const rows = [
+      {label:"RR", value:r.rrSourceCount ? r.rrValue : "—", unit:"x/menit", feature:"rr"},
+      {label:"HR", value:Number.isFinite(v.hr) ? Math.round(v.hr) : "—", unit:"bpm"},
+      {label:"SpO₂", value:v.spo2 ?? "—", unit:"%", feature:"spo2"}
+    ];
+    if(r.riskType !== "low"){
+      const peak = points.reduce((best,pt,i)=>{
+        const prob = pt?.probabilities?.crackle;
+        return Number.isFinite(prob) && (!best || prob > best.prob) ? {prob, point:i+1} : best;
+      },null);
+      rows.push(
+        {label:"P-crackle", value:peak ? peak.prob.toFixed(1).replace(".",",")+"%" : "—",
+          unit:peak ? `· maks. di titik ${peak.point}` : "", feature:"crackle"},
+        {label:"Grunting", value:DANGER_LABEL[v.grunt] || "—", feature:"flaring_grunting"}
+      );
+    }
+    rows.push(
+      {label:"Suhu", value:Number.isFinite(v.temp) ? v.temp.toFixed(1).replace(".",",")+" °C" : "—", feature:"suhu"},
+      {label:"Usia", value:formatAgeDetail(patient.age), feature:"age_months"}
+    );
+    return rows;
+  }
+
+  function parameterRowHTML(row){
+    return `<div class="detail-list-row"><span>${htmlEscape(row.label)}</span>
+      <b class="${row.present ? "present" : ""}">${htmlEscape(row.value)}${row.unit ? " "+row.unit : ""}</b></div>`;
+  }
+  function rankedFactorHTML(r){
+    const rows = factorParameters();
+    if(r.riskType === "highDanger"){
+      // Aturan tanda bahaya tidak menghasilkan nilai SHAP.
+      return rows.sort((a,b)=>Number(b.present)-Number(a.present)).map(parameterRowHTML).join("");
+    }
+    const scores = new Map(r.factors.map(f=>[f.feature,f]));
+    const ranked = [], readings = [];
+    for(const row of rows){
+      const f = scores.get(row.feature);
+      if(!f || !Number.isFinite(f.shapValue)){
+        readings.push(parameterRowHTML(row));
+        continue;
+      }
+      const value = row.unit ? `${row.value} ${row.unit}` : row.value;
+      const label = row.feature === "crackle"
+        ? `Crackle (${r.crackleCount ? "Ada" : "Tidak"})`
+        : `${row.label} (${value})`;
+      const reading = row.feature === "crackle" ? `P-crackle ${value}` : "";
+      ranked.push({...f,label,reading});
+    }
+    ranked.sort((a,b)=>Math.abs(b.shapValue)-Math.abs(a.shapValue));
+    return ranked.map(f=>factorRowHTML(f,true)).join("") + readings.join("");
   }
 
   function renderFaktorRisiko(){
@@ -882,18 +901,12 @@
     const isDanger = r.riskType === "highDanger";
     $("#factorLegend").hidden = isDanger;
     $("#confidenceVal").parentElement.hidden = isDanger;
-    $("#confidenceVal").parentElement.style.display = isDanger ? "none" : "";
     $("#factorBars").classList.toggle("danger-results",isDanger);
-    $("#factorBars").innerHTML = resultParameters().map(row=>{
-      const f = row.feature && r.factors.find(item=>item.feature === row.feature);
-      if(!f) return parameterRowHTML(row);
-      const label = `${row.label} (${row.value}${row.unit ? " "+row.unit : ""})`;
-      return factorRowHTML({...f,label},true);
-    }).join("");
+    $("#factorBars").innerHTML = rankedFactorHTML(r);
     $("#factorNote").textContent = isDanger
-      ? "Hasil ini mengikuti aturan tanda bahaya."
-      : "Batang menunjukkan kontribusi parameter pada skor model. HR hanya ditampilkan sebagai hasil pengukuran." +
-        (r.riskType === "low" ? "" : " P-crackle adalah probabilitas crackle tertinggi di antara titik yang direkam. Model risiko memakai ada atau tidaknya crackle.");
+      ? "Tanda yang terdeteksi ditampilkan lebih dulu. Setiap tanda diperiksa dengan aturan ya atau tidak."
+      : "Urutan mengikuti besarnya pengaruh pada skor model. HR ditampilkan sebagai data pendukung." +
+        (r.riskType === "low" ? "" : " Kontribusi crackle dihitung dari ada atau tidaknya crackle. P-crackle menunjukkan probabilitas tertinggi dari enam titik.");
     $("#confidenceVal").textContent = r.confidence.toFixed(1)+"%";
     if($("#shapMeta")) {
       const cls = r.shapClassName ? r.shapClassName.toUpperCase() : "HASIL";
