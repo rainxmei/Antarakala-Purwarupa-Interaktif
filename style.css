@@ -133,7 +133,19 @@ a{color:inherit;}
 .pill-red{background:var(--red-100); color:var(--red-600);}
 .pill-green{background:var(--green-100); color:var(--green-700);}
 .pill-amber{background:var(--amber-100); color:var(--amber-600);}.pill svg{width:8.5px; height:8.5px;}/* search / filter */
-.searchbar{display:flex; align-items:center; gap:7px; background:#fff; border:1.5px solid var(--border); border-radius:var(--radius-sm); padding:8.5px 12px; margin-bottom:10.5px;}.searchbar svg{width:13px; height:13px; color:var(--ink-300);}.searchbar input{border:none; outline:none; font-size:18.5px; flex:1; font-family:inherit;}.filter-row{display:flex; gap:7px; margin-bottom:14px;}.chip{border:1.5px solid var(--border); background:#fff; border-radius:999px; padding:6px 11px; font-size:17px; font-weight:600; color:var(--ink-700); display:flex; align-items:center; gap:4.5px;}.chip svg{width:9.5px; height:9.5px;}/* Auscultation guide */
+.searchbar{display:flex; align-items:center; gap:7px; background:#fff; border:1.5px solid var(--border); border-radius:var(--radius-sm); padding:8.5px 12px; margin-bottom:10.5px;}.searchbar svg{width:13px; height:13px; color:var(--ink-300);}.searchbar input{border:none; outline:none; font-size:18.5px; flex:1; font-family:inherit;}.filter-row{display:grid;grid-template-columns:1.12fr 1fr;gap:7px;margin-bottom:14px;}
+.chip{
+  min-width:0; width:100%; border:1.5px solid var(--border); background:#fff;
+  border-radius:999px; padding:9px 6px 9px 10px; color:var(--ink-700);
+  font:600 14.5px var(--font-body); cursor:pointer;
+}
+.chip:focus-visible,.searchbar:focus-within,#pointResults summary:focus-visible{
+  outline:2px solid var(--green-700); outline-offset:2px;
+}
+.chip:has(option:checked:not([value="all"])){
+  background:var(--green-100);color:var(--green-900);border-color:var(--green-500);
+}
+/* Auscultation guide */
 .body-diagram{background:#fff; border-radius:var(--radius-lg); border:1px solid var(--border); box-shadow:var(--shadow-card); padding:14px; margin-bottom:14px;}
 .body-diagram .cap{text-align:center; margin-bottom:8.5px;}.body-diagram .cap b{font-size:17px; letter-spacing:.05em; display:block; color:var(--ink-900);}.body-diagram .cap span{font-size:15px; color:var(--ink-300);}
 .diagram-row{display:flex; gap:8.5px;}
@@ -416,18 +428,6 @@ a{color:inherit;}
 .device-caption b{color:#007A7A; font-weight:700;}
 .device-caption svg{flex:0 0 auto; opacity:.85; margin-top:1px;}
 
-.device-disclaimer{
-  width:430px;
-  font-size:16px;
-  font-style:italic;
-  line-height:1.5;
-  color:#007A7A;
-  text-align:left;
-  padding-top:0px;
-  border-top:none;
-  align-self:center;
-}
-
 /* ---- LCD inner UI (single-page layout) ---- */
 .dlcd-header{
   display:flex; align-items:center; justify-content:space-between;
@@ -466,7 +466,7 @@ a{color:inherit;}
 .history-item{position:relative; padding-bottom:39px; min-height:104px;}
 .history-item .content{min-width:0; padding-right:0;}
 .history-item h4{overflow-wrap:anywhere; line-height:1.2;}
-.history-item .content p{white-space:nowrap; font-size:13.4px; letter-spacing:-.01em; padding-right:0;}
+.history-item .content p{white-space:normal; font-size:13.4px; letter-spacing:-.01em; padding-right:0;}
 .history-time{position:absolute; right:12px; bottom:12px; margin:0; font-size:12.5px;}
 .history-item .pill{margin-top:7px;}
 
@@ -508,7 +508,7 @@ a{color:inherit;}
   width:100%;
 }
 .home-history-item .home-risk-line{
-  white-space:nowrap;
+  white-space:normal;
   font-size:14.6px;
   letter-spacing:-.018em;
   line-height:1.3;
@@ -609,7 +609,7 @@ a{color:inherit;}
 .history-top-actions{margin:-2px 0 14px;}
 .btn-export-csv{width:auto; padding:9px 14px; font-size:16px; display:inline-flex;}
 #riwayatList .history-page-item{cursor:pointer;}
-#riwayatList .history-page-item .home-risk-line{font-size:15px; white-space:nowrap;}
+#riwayatList .history-page-item .home-risk-line{font-size:15px;}
 #riwayatList .history-page-item .history-time{font-size:12.5px; color:var(--ink-300); line-height:1.2;}
 #riwayatList .history-page-item .pill{font-size:16px;}
 .detail-grid{display:grid; gap:12px;}
@@ -655,15 +655,29 @@ a{color:inherit;}
 .result-banner.mid .result-action{color:#7A5300;}
 .result-banner.low .result-action{color:#00626E;}
 
-.result-vitals-row{display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin:4px 0 12px;}
-.result-vitals-row-bottom{margin:12px 0 2px;}
+.ausc-result-card{margin-bottom:10px;}
+#resultParameters{display:grid;gap:8px;}
+.parameter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}
+.parameter-grid.secondary{grid-template-columns:repeat(2,minmax(0,1fr));}
+.parameter-grid.secondary .result-vital{justify-content:center;}
+.parameter-grid.secondary b{font-size:16px;}
+.parameter-grid.secondary small{font-size:12px;}
+#pointResults{border-top:1px solid var(--border);margin-top:12px;padding-top:10px;}
+#pointResults summary{cursor:pointer;color:var(--green-900);font-size:15px;font-weight:600;}
+#pointResults[open] summary{margin-bottom:10px;}
+.danger-results .detail-list-row{align-items:center;padding:7px 0;}
+.danger-results b{white-space:nowrap;}
+.danger-results .present{color:var(--red-600);}
+.factor-note{font-size:13px;line-height:1.45;color:var(--ink-500);margin:12px 0;}
+#factorBars .detail-list-row{margin-bottom:12px;}
+#factorLegend[hidden],#factorNote[hidden]{display:none;}
 .result-actions-list{margin:0; padding-left:20px; color:var(--ink-700); display:grid; gap:8px;}
 .result-actions-list li{font-size:14px; line-height:1.5;}
 
 .result-vital{background:var(--green-050); border:1px solid var(--green-100); border-radius:12px; padding:8px 5px; text-align:center; display:flex; flex-direction:column; align-items:center;}
-.result-vital span{font-size:11px; font-weight:700; color:var(--ink-500); letter-spacing:.04em;}
+.result-vital span{font-size:13px; font-weight:700; color:var(--ink-500); letter-spacing:.04em;}
 .result-vital b{font-family:var(--font-display); font-size:19px; color:var(--green-800); line-height:1.15; margin-top:2px;}
-.result-vital small{font-size:9.5px; color:var(--ink-500);}
+.result-vital small{font-size:11.5px; color:var(--ink-500);}
 
 .consent-card p{font-size:17px; line-height:1.55; color:var(--ink-700); margin:0 0 14px;}
 .consent-card .seg button{font-size:18px;}

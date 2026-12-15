@@ -54,7 +54,7 @@
       ]
     },
     highDanger:{
-      label:"RISIKO TINGGI — TANDA BAHAYA UMUM",
+      label:"RISIKO TINGGI — TANDA BAHAYA (BUKAN PNEUMONIA)",
       lead:"Balita menunjukkan tanda bahaya yang memerlukan penanganan segera, tidak spesifik pneumonia. Segera rujuk untuk evaluasi lebih lanjut.",
       actions:[
         "Berikan dosis pertama antibiotik oral sebelum rujukan",
@@ -105,6 +105,16 @@
     try{ localStorage.setItem(HKEY, JSON.stringify(list)); }catch(e){}
   }
   let history = loadHistory();
+  // Sesi ini mengikuti tab dan tetap berlaku setelah halaman dimuat ulang.
+  const sessionId = (()=>{
+    const key = HKEY + "_session";
+    const fresh = Date.now().toString(36) + Math.random().toString(36).slice(2);
+    try{
+      const id = sessionStorage.getItem(key) || fresh;
+      sessionStorage.setItem(key,id);
+      return id;
+    }catch{ return fresh; }
+  })();
 
   /* ---------------- helpers ---------------- */
   const $  = (sel,root)=> (root||document).querySelector(sel);
@@ -258,6 +268,12 @@
     if(type === "mid") return "RISIKO SEDANG - PNEUMONIA";
     return "RISIKO RENDAH - BUKAN PNEUMONIA";
   }
+  function historyRiskHTML(h){
+    const label = riskLabelFor(h);
+    return getRiskType(h) === "highDanger"
+      ? label.replace(" (BUKAN", "<br>(BUKAN")
+      : label.replace(" - ", "<br>");
+  }
   function historyActionFor(h){
     const type = getRiskType(h);
     if(type === "highPneumonia" || type === "highDanger") return "Rujukan Segera";
@@ -272,8 +288,8 @@
     return `<div class="history-item home-history-item ${cls}">
       <div class="num">${tier==="high" ? "!" : "✓"}</div>
       <div class="content">
-        <h4>${h.name}</h4>
-        <p class="home-risk-line">${riskLabelFor(h)}</p>
+        <h4>${htmlEscape(h.name)}</h4>
+        <p class="home-risk-line">${historyRiskHTML(h)}</p>
         <div class="history-footer history-footer-home-only">
           <span class="pill ${pill}">${historyActionFor(h)}</span>
         </div>
@@ -703,6 +719,52 @@
   }
 
   /* ---------------- HASIL SKRINING ---------------- */
+  // Gunakan pembacaan asli. HR dan probabilitas CNN bukan nilai kontribusi TreeSHAP.
+  function resultParameters(){
+    const {result:r, vitals:v, danger, points, patient} = state;
+    if(r.riskType === "highDanger"){
+      const rows = DANGER_SIGNS.map(d=>({
+        label:d.title, value:DANGER_LABEL[danger[d.key]] || "—", present:danger[d.key] === "ada"
+      }));
+      const measured = Number.isFinite(v.spo2);
+      rows.push({label:"SpO₂ < 90%", present:measured && v.spo2 < 90,
+        value:measured ? `${v.spo2 < 90 ? "Ya" : "Tidak"} (${v.spo2}%)` : "—"});
+      return rows;
+    }
+
+    const rows = [
+      {label:"RR", value:r.rrSourceCount ? r.rrValue : "—", unit:"x/menit", feature:"rr"},
+      {label:"HR", value:Number.isFinite(v.hr) ? Math.round(v.hr) : "—", unit:"bpm"},
+      {label:"SpO₂", value:v.spo2 ?? "—", unit:"%", feature:"spo2"}
+    ];
+    if(r.riskType !== "low"){
+      const peak = points.reduce((best,pt,i)=>{
+        const prob = pt?.probabilities?.crackle;
+        return Number.isFinite(prob) && (!best || prob > best.prob) ? {prob, point:i+1} : best;
+      },null);
+      rows.push(
+        {label:"P-crackle", value:peak ? peak.prob.toFixed(1).replace(".",",")+"%" : "—",
+          unit:peak ? `Maks. titik ${peak.point}` : ""},
+        {label:"Grunting", value:DANGER_LABEL[v.grunt] || "—", feature:"flaring_grunting"}
+      );
+    }
+    rows.push(
+      {label:"Suhu", value:Number.isFinite(v.temp) ? v.temp.toFixed(1).replace(".",",")+" °C" : "—", feature:"suhu"},
+      {label:"Usia", value:formatAgeDetail(patient.age), feature:"age_months"}
+    );
+    return rows;
+  }
+
+  function parameterRowHTML(row){
+    return `<div class="detail-list-row"><span>${htmlEscape(row.label)}</span>
+      <b class="${row.present ? "present" : ""}">${htmlEscape(row.value)}${row.unit ? " "+row.unit : ""}</b></div>`;
+  }
+  function parameterGridHTML(rows,extraClass=""){
+    return `<div class="parameter-grid ${extraClass}">${rows.map(row=>
+      `<div class="result-vital"><span>${row.label}</span><b>${row.value}</b>${row.unit ? `<small>${row.unit}</small>` : ""}</div>`
+    ).join("")}</div>`;
+  }
+
   function renderHasil(){
     const r = state.result;
     if(!r) return;
@@ -710,7 +772,7 @@
     banner.className = "result-banner " + r.tier;
     const info = RESULT_TEXT[r.riskType] || RESULT_TEXT.low;
     $("#resultTitle").textContent = info.label;
-    $("#resultAction").innerHTML = `<p>${info.lead}</p>`;
+    $("#resultAction").textContent = info.lead;
 
     const tagMap = { crackle:"tag-crackle", wheeze:"tag-wheeze", normal:"tag-normal" };
     const labelMap = { crackle:"Crackle", wheeze:"Wheeze", normal:"Normal" };
@@ -721,12 +783,13 @@
       return `<div class="point-row done"><div class="point-num">${p.id}</div><div class="point-name">${p.name}</div><span class="point-status pill-tag ${tagMap[pt.result]}">${labelMap[pt.result]}</span></div>`;
     }).join("");
 
-    const rrEl = $("#rrResultValue");
-    const hrEl = $("#hrResultValue");
-    const spo2El = $("#spo2ResultValue");
-    if(rrEl) rrEl.textContent = `${r.rrValue}`;
-    if(hrEl) hrEl.textContent = state.vitals.hr !== null && Number.isFinite(Number(state.vitals.hr)) ? `${Math.round(Number(state.vitals.hr))}` : "—";
-    if(spo2El) spo2El.textContent = state.vitals.spo2 !== null && Number.isFinite(Number(state.vitals.spo2)) ? `${Math.round(Number(state.vitals.spo2))}` : "—";
+    const isDanger = r.riskType === "highDanger";
+    const rows = resultParameters();
+    $("#parameterTitle").textContent = isDanger ? "Tanda Bahaya" : "Parameter Pemeriksaan";
+    $("#resultParameters").innerHTML = isDanger
+      ? `<div class="danger-results">${rows.map(parameterRowHTML).join("")}</div>`
+      : parameterGridHTML(rows.slice(0,3)) + parameterGridHTML(rows.slice(3),"secondary");
+    $("#pointResults").open = false;
 
     const actionsWrap = $("#resultActionsWrap");
     if(actionsWrap){
@@ -814,9 +877,23 @@
 
   function renderFaktorRisiko(){
     const r = state.result; if(!r) return;
-    const riskTitle = r.riskType === "highDanger" ? "Risiko Tinggi — Tanda Bahaya Umum" : r.riskType === "highPneumonia" ? "Risiko Tinggi — Pneumonia Berat" : r.tier === "mid" ? "Risiko Sedang — Pneumonia" : "Risiko Rendah — Bukan Pneumonia";
+    const riskTitle = r.riskType === "highDanger" ? "Risiko Tinggi — Tanda Bahaya (Bukan Pneumonia)" : r.riskType === "highPneumonia" ? "Risiko Tinggi — Pneumonia Berat" : r.tier === "mid" ? "Risiko Sedang — Pneumonia" : "Risiko Rendah — Bukan Pneumonia";
     $("#whyTitle").textContent = `Mengapa ${riskTitle}?`;
-    $("#factorBars").innerHTML = r.factors.map(f=>factorRowHTML(f,true)).join("");
+    const isDanger = r.riskType === "highDanger";
+    $("#factorLegend").hidden = isDanger;
+    $("#confidenceVal").parentElement.hidden = isDanger;
+    $("#confidenceVal").parentElement.style.display = isDanger ? "none" : "";
+    $("#factorBars").classList.toggle("danger-results",isDanger);
+    $("#factorBars").innerHTML = resultParameters().map(row=>{
+      const f = row.feature && r.factors.find(item=>item.feature === row.feature);
+      if(!f) return parameterRowHTML(row);
+      const label = `${row.label} (${row.value}${row.unit ? " "+row.unit : ""})`;
+      return factorRowHTML({...f,label},true);
+    }).join("");
+    $("#factorNote").textContent = isDanger
+      ? "Hasil ini mengikuti aturan tanda bahaya."
+      : "Batang menunjukkan kontribusi parameter pada skor model. HR hanya ditampilkan sebagai hasil pengukuran." +
+        (r.riskType === "low" ? "" : " P-crackle adalah probabilitas crackle tertinggi di antara titik yang direkam. Model risiko memakai ada atau tidaknya crackle.");
     $("#confidenceVal").textContent = r.confidence.toFixed(1)+"%";
     if($("#shapMeta")) {
       const cls = r.shapClassName ? r.shapClassName.toUpperCase() : "HASIL";
@@ -863,6 +940,8 @@
       spo2: Number(state.vitals.spo2),
       hr: Number(state.vitals.hr),
       dataConsent: state.dataConsent,
+      sessionId,
+      savedAt: Date.now(),
       when: fullDateTime(),
       snapshot: {
         patient: { name:p.name, age:p.age, gender:p.gender },
@@ -913,8 +992,8 @@
     return `<div class="history-item home-history-item history-page-item ${cls}" data-histidx="${i}">
       <div class="num">${tier==="high" ? "!" : "✓"}</div>
       <div class="content">
-        <h4>${h.name}</h4>
-        <p class="home-risk-line">${riskLabelFor(h)}</p>
+        <h4>${htmlEscape(h.name)}</h4>
+        <p class="home-risk-line">${historyRiskHTML(h)}</p>
         <div class="history-footer history-footer-stacked">
           <span class="pill ${pill}">${historyActionFor(h)}</span>
           <span class="history-time">${h.when}</span>
@@ -923,15 +1002,38 @@
     </div>`;
   }
 
-  function renderRiwayat(list){
-    const data = list || history;
-    riwayatCurrentList = data;
-    $("#riwayatList").innerHTML = data.map((h,i)=> historyPageItemHTML(h,i)).join("") || `<p style="font-size:12.5px;color:var(--ink-300);">Tidak ada data ditemukan.</p>`;
+  function historyDay(h){
+    if(Number.isFinite(h.savedAt)) return new Date(h.savedAt).setHours(0,0,0,0);
+    // Riwayat versi awal hanya menyimpan tanggal Indonesia dalam teks.
+    const parts = /^(\d{1,2})\s+([a-z]+)\.?\s+(\d{4})/i.exec(h.when || "");
+    if(!parts) return NaN;
+    const month = ["jan","feb","mar","apr","mei","jun","jul","agu","sep","okt","nov","des"]
+      .indexOf(parts[2].slice(0,3).toLowerCase());
+    return month < 0 ? NaN : new Date(+parts[3],month,+parts[1]).getTime();
   }
-  $("#searchRiwayat") && $("#searchRiwayat").addEventListener("input",(e)=>{
-    const q = e.target.value.toLowerCase();
-    renderRiwayat(history.filter(h=> h.name.toLowerCase().includes(q) || ((h.id||"").toLowerCase().includes(q))));
-  });
+  function renderRiwayat(){
+    const query = $("#searchRiwayat").value.trim().toLowerCase();
+    const status = $("#filterStatus").value;
+    const period = $("#filterPeriod").value;
+    const start = new Date();
+    const today = start.setHours(0,0,0,0);
+    const days = {today:1,week:7,month:30}[period];
+    if(days) start.setDate(start.getDate() - days + 1);
+    riwayatCurrentList = history.filter(h=>{
+      const type = getRiskType(h);
+      if(status !== "all" && !(status === "high" ? type.startsWith("high") : type === status)) return false;
+      if(!`${h.name} ${h.id || ""}`.toLowerCase().includes(query)) return false;
+      if(period === "session") return h.sessionId === sessionId;
+      if(!days) return true;
+      const day = historyDay(h);
+      return day >= start.getTime() && day <= today;
+    });
+    $("#riwayatList").innerHTML = riwayatCurrentList.map(historyPageItemHTML).join("") ||
+      `<p class="subtext">Tidak ada pemeriksaan yang cocok.</p>`;
+  }
+  $("#searchRiwayat").addEventListener("input",renderRiwayat);
+  $("#filterStatus").addEventListener("change",renderRiwayat);
+  $("#filterPeriod").addEventListener("change",renderRiwayat);
   $("#btnExportCsv") && $("#btnExportCsv").addEventListener("click", downloadHistoryCSV);
 
   const GENDER_LABEL = { L:"Laki-laki", P:"Perempuan" };
@@ -965,7 +1067,7 @@
       <div class="card">
         <div class="detail-section-badge ${tierInfo.cls}">${tierInfo.pill}</div>
         <div class="card-title" style="margin-bottom:10px;">Identitas Pasien</div>
-        <div class="detail-meta"><b>Nama:</b> ${h.name || "—"}</div>
+        <div class="detail-meta"><b>Nama:</b> ${htmlEscape(h.name || "—")}</div>
         <div class="detail-meta"><b>Waktu Pemeriksaan:</b> ${h.when || "—"}</div>
         <div class="detail-meta"><b>Usia:</b> ${formatAgeDetail(s.patient && s.patient.age)}</div>
         <div class="detail-meta"><b>Jenis Kelamin:</b> ${GENDER_LABEL[s.patient && s.patient.gender] || "—"}</div>
@@ -1055,11 +1157,11 @@
   }
 
   function downloadHistoryCSV(){
-    if(!history.length){ showToast("Belum ada data riwayat untuk diexport"); return; }
+    if(!riwayatCurrentList.length){ showToast("Tidak ada data untuk diekspor"); return; }
     const rows = [[
       "nama","waktu","risiko","usia_bulan","jenis_kelamin","spo2","hr","suhu","laju_napas","grunting","tanda_bahaya","persetujuan_penggunaan_data"
     ]];
-    history.forEach(h=>{
+    riwayatCurrentList.forEach(h=>{
       const s = h.snapshot || {};
       const dangerSelected = DANGER_SIGNS.filter(d => s.danger && s.danger[d.key] === "ada").map(d => d.title).join("; ");
       rows.push([

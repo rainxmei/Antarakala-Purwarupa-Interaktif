@@ -32,7 +32,11 @@
 
           <div class="status-bar">
             <span id="clock">09:41</span>
-            <span>Local</span>
+            <svg width="28" height="14" viewBox="0 0 28 14" fill="currentColor" role="img" aria-label="Baterai simulasi">
+              <rect x="1" y="1" width="23" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <rect x="3" y="3" width="17" height="8" rx="1.5"/>
+              <rect x="25.5" y="4.5" width="2" height="5" rx="1"/>
+            </svg>
           </div>
 
           <div class="app-scroll" id="appScroll">
@@ -229,7 +233,7 @@
                   </div>
                   <div class="protocol-step">
                     <div class="protocol-num">3</div>
-                    <div><h4>Kontak Stetoskop</h4><p>Tempelkan kepala stetoskop langsung ke kulit dada untuk hasil optimal. Kontak melalui kain tipis masih dapat diterima bila diperlukan, namun hindari lapisan kain tebal.</p></div>
+                    <div><h4>Kontak Stetoskop</h4><p>Tempelkan kepala stetoskop langsung ke kulit punggung/dada untuk hasil optimal. Kontak melalui kain tipis masih dapat diterima bila diperlukan, namun hindari lapisan kain tebal.</p></div>
                   </div>
                 </div>
               </div>
@@ -352,17 +356,13 @@
                   <p id="resultAction">Rujuk segera ke RS/IGD, berikan oksigen, siapkan IV & cairan resusitasi.</p>
                 </div>
 
-                <div class="card ausc-result-card" style="margin-bottom:10px; padding:12px;">
-                  <div class="card-title" style="margin-bottom:6px;">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>
-                    Hasil Auskultasi 6 Titik
-                  </div>
-                  <div id="pointResultList" class="point-list point-list-compact"></div>
-                  <div class="result-vitals-row result-vitals-row-bottom" aria-live="polite">
-                    <div class="result-vital"><span>SpO₂</span><b id="spo2ResultValue">—</b><small>%</small></div>
-                    <div class="result-vital"><span>HR</span><b id="hrResultValue">—</b><small>bpm</small></div>
-                    <div class="result-vital"><span>RR</span><b id="rrResultValue">—</b><small>x/menit</small></div>
-                  </div>
+                <div class="card ausc-result-card">
+                  <h4 class="card-title" id="parameterTitle">Parameter Pemeriksaan</h4>
+                  <div id="resultParameters" aria-live="polite"></div>
+                  <details id="pointResults">
+                    <summary>Hasil Auskultasi 6 Titik</summary>
+                    <div id="pointResultList" class="point-list point-list-compact"></div>
+                  </details>
                 </div>
                 <div id="resultActionsWrap"></div>
               </div>
@@ -426,11 +426,12 @@
               <div class="screen-body">
                 <div class="h1" id="whyTitle">Mengapa Risiko Tinggi?</div>
                 <div class="card">
-                  <div class="legend-row">
+                  <div class="legend-row" id="factorLegend">
                     <div class="legend-dot"><i style="background:var(--red-600)"></i>Meningkatkan</div>
                     <div class="legend-dot"><i style="background:var(--green-600)"></i>Menurunkan</div>
                   </div>
                   <div id="factorBars"></div>
+                  <p id="factorNote" class="factor-note"></p>
                   <div class="confidence-row">
                     <span>Tingkat Kepercayaan AI</span>
                     <b id="confidenceVal">94.2%</b>
@@ -538,8 +539,21 @@
                   <input type="text" id="searchRiwayat" placeholder="Cari pasien...">
                 </div>
                 <div class="filter-row">
-                  <div class="chip">Semua Status <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></div>
-                  <div class="chip">Sesi Ini <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></div>
+                  <select id="filterStatus" class="chip" aria-label="Status risiko">
+                    <option value="all">Semua Status</option>
+                    <option value="low">Risiko Rendah</option>
+                    <option value="mid">Risiko Sedang</option>
+                    <option value="high">Risiko Tinggi</option>
+                    <option value="highPneumonia">Pneumonia Berat</option>
+                    <option value="highDanger">Tanda Bahaya</option>
+                  </select>
+                  <select id="filterPeriod" class="chip" aria-label="Periode pemeriksaan">
+                    <option value="all">Semua Waktu</option>
+                    <option value="session">Sesi Ini</option>
+                    <option value="today">Hari Ini</option>
+                    <option value="week">7 Hari Terakhir</option>
+                    <option value="month">30 Hari Terakhir</option>
+                  </select>
                 </div>
                 <div class="history-top-actions">
                   <button class="btn btn-outline btn-export-csv" id="btnExportCsv">
@@ -548,7 +562,7 @@
                   </button>
                 </div>
 
-                <div id="riwayatList"></div>
+                <div id="riwayatList" aria-live="polite"></div>
               </div>
               <nav class="bottom-nav" data-navbar></nav>
             </section>
@@ -630,14 +644,11 @@
             <div class="device-port" id="devicePort"></div>
           </div>
 
-          <div class="device-disclaimer">
-            Seluruh bagian output pada purwarupa ini, termasuk hasil prediksi, skor risiko, penjelasan keputusan AI bersifat placeholder dan belum merepresentasikan performa maupun spesifikasi akhir, mengingat model machine learning belum diintegrasikan secara fungsional.
-          </div>
         </div>
 
         <div class="diagram-stage">
           <div class="diagram-caption-row">
-            <div class="diagram-caption">Seret stetoskop ke titik auskultasi di bawah ini</div>
+            <div class="diagram-caption">Seret stetoskop ke titik di punggung/dada</div>
             <button class="view-toggle" id="viewToggle" type="button">Lihat Belakang ↻</button>
           </div>
           <div class="diagram-frame">
