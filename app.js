@@ -903,10 +903,10 @@
     $("#confidenceVal").parentElement.hidden = isDanger;
     $("#factorBars").classList.toggle("danger-results",isDanger);
     $("#factorBars").innerHTML = rankedFactorHTML(r);
+    $("#factorNote").hidden = !isDanger;
     $("#factorNote").textContent = isDanger
       ? "Tanda yang terdeteksi ditampilkan lebih dulu. Setiap tanda diperiksa dengan aturan ya atau tidak."
-      : "Urutan mengikuti besarnya pengaruh pada skor model. HR ditampilkan sebagai data pendukung." +
-        (r.riskType === "low" ? "" : " Kontribusi crackle dihitung dari ada atau tidaknya crackle. P-crackle menunjukkan probabilitas tertinggi dari enam titik.");
+      : "";
     $("#confidenceVal").textContent = r.confidence.toFixed(1)+"%";
     if($("#shapMeta")) {
       const cls = r.shapClassName ? r.shapClassName.toUpperCase() : "HASIL";
